@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /engine/
+
+Sitemap: https://subtitle.cv/sitemap.xml

@@ -1,0 +1,8 @@
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.log
+_verify_*.mjs
+_audit_*.mjs
+_gen_*.py
