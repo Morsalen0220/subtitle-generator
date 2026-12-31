@@ -29,10 +29,6 @@ import {
   getAnimationLabel,
 } from "./presets.js";
 import { t as getDict } from "./i18n.js";
-import {
-  extractSpeechProbeSlice,
-  detectSpokenLanguageFromEnProbe,
-} from "./lang-detect.js";
 import { renderFrame } from "./canvas-renderer.js";
 import {
   cuesToSRT,
@@ -141,7 +137,7 @@ let exportAbortController = null;
 let hasWebCodecs = false;
 let activeCategory = "all";
 let selectedAsrLang = "en";   // UI language: "en" (default) | "bn"
-let speechLangMode = "auto";  // Speech detection: "auto" (auto-detects EN vs BN!) | "en" | "bn"
+let speechLangMode = "en";    // Audio transcription language: "en" | "bn"
 let activeTranscribeLang = "en";
 let loadedAsrLang = null;
 let exportFps = 30;       // Best universal default: 30 FPS (fast, smooth, wide compatibility)
@@ -543,36 +539,6 @@ async function handleVideoFile(file) {
   }
 }
 
-function runLanguageProbe(probePcm, lang = "en", timeoutMs = 18000) {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const cleanup = () => {
-      clearTimeout(timer);
-      asrWorker.removeEventListener("message", handler);
-    };
-    const timer = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      cleanup();
-      reject(new Error("Language probe timed out"));
-    }, timeoutMs);
-    const handler = (ev) => {
-      if (settled) return;
-      if (ev.data.type === "probe-done") {
-        settled = true;
-        cleanup();
-        resolve(ev.data.words || []);
-      } else if (ev.data.type === "error") {
-        settled = true;
-        cleanup();
-        reject(new Error(ev.data.message));
-      }
-    };
-    asrWorker.addEventListener("message", handler);
-    asrWorker.postMessage({ type: "probe", pcm: probePcm, lang }, [probePcm.buffer]);
-  });
-}
-
 async function runTranscription() {
   const file = store.state.video.file;
   if (!file || store.state.ui.transcribing) return;
@@ -583,57 +549,18 @@ async function runTranscription() {
   const d = getDict(selectedAsrLang);
 
   try {
-    showProgress(d.progAudio, 0.06);
-    const { pcm } = await extractPcm16k(file, {
-      normalize: true,
-      onStatus: (msg) => showProgress(msg, 0.1),
-    });
-
-    await ensureEngineBooted();
-
-    let targetLang = speechLangMode === "bn" ? "bn" : speechLangMode === "en" ? "en" : "auto";
-    let precomputedEnWords = null;
-
-    if (targetLang === "auto") {
-      await ensureLanguageModelLoaded("en");
-      showProgress(d.progDetecting, 0.22);
-      const probeSlice = extractSpeechProbeSlice(pcm, 14);
-      const isFullClipProbed = pcm.length <= 16000 * 14;
-      try {
-        const probeWords = await runLanguageProbe(probeSlice, "en");
-        const verdict = detectSpokenLanguageFromEnProbe(probeWords, selectedAsrLang);
-        targetLang = verdict.lang;
-        showToast(d.toastDetectedLang(targetLang), "info", 2400);
-        if (targetLang === "en" && isFullClipProbed && probeWords.length > 0) {
-          precomputedEnWords = probeWords;
-        }
-      } catch (probeErr) {
-        console.warn("Auto language probe fallback:", probeErr);
-        targetLang = selectedAsrLang || "en";
-      }
-    }
-
+    const targetLang = speechLangMode === "bn" ? "bn" : "en";
     activeTranscribeLang = targetLang;
 
-    // Fast-path: short English clip was already completely transcribed during the probe!
-    if (precomputedEnWords) {
-      const s = store.state.style;
-      const cues = groupWordsIntoCues(precomputedEnWords, {
-        lines: s.captionLines || 1,
-        maxWordsPerLine: s.maxWordsPerLine || 3,
-        maxCharsPerLine: s.maxCharsPerLine || 28,
-        minDurationSec: s.minDurationSec ?? 0.8,
-      });
-      store.setCues(cues, { recordHistory: true });
-      store.setUI({ transcribing: false });
-      hideProgress();
-      setEnginePill("ready", d.engineDone(cues.length, 0));
-      showToast(d.toastTranscribed(cues.length), "success");
-      updateActionButtons();
-      return;
-    }
-
+    await ensureEngineBooted();
     await ensureLanguageModelLoaded(targetLang);
+
+    showProgress(d.progAudio, 0.12);
+    const { pcm } = await extractPcm16k(file, {
+      normalize: true,
+      onStatus: (msg) => showProgress(msg, 0.18),
+    });
+
     showProgress(d.progTranscribing(modelLabelFor(targetLang)), 0.25);
     asrWorker.postMessage({ type: "transcribe", pcm, lang: targetLang }, [pcm.buffer]);
   } catch (err) {
@@ -886,8 +813,7 @@ function renderCueList() {
           <p class="empty-title">${d.readyTitle}</p>
           <span class="ready-file-meta mono" title="${safeName}">${safeName} · ${dur}s</span>
           <p class="muted">${d.readyDesc}</p>
-          <div class="voice-lang-switch" id="voiceLangSwitch" role="group" aria-label="Voice language">
-            <button type="button" class="vl-btn ${speechLangMode === "auto" ? "active" : ""}" data-vlang="auto">${d.voiceLangAuto}</button>
+          <div class="voice-lang-switch" id="voiceLangSwitch" role="group" aria-label="Select audio language">
             <button type="button" class="vl-btn ${speechLangMode === "en" ? "active" : ""}" data-vlang="en">${d.voiceLangEn}</button>
             <button type="button" class="vl-btn ${speechLangMode === "bn" ? "active" : ""}" data-vlang="bn">${d.voiceLangBn}</button>
           </div>
@@ -906,7 +832,7 @@ function renderCueList() {
       if (vSwitch) {
         vSwitch.querySelectorAll(".vl-btn").forEach((b) => {
           b.addEventListener("click", () => {
-            speechLangMode = b.dataset.vlang || "auto";
+            speechLangMode = b.dataset.vlang === "bn" ? "bn" : "en";
             vSwitch.querySelectorAll(".vl-btn").forEach((x) => {
               x.classList.toggle("active", x === b);
             });
@@ -1460,8 +1386,7 @@ function bindEvents() {
     els.asrLangToggle.querySelectorAll(".lang-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const nextLang = btn.dataset.lang === "bn" ? "bn" : "en";
-        // Switching UI to BN sets direct Bengali speech mode; switching to EN keeps smart Auto-Detect!
-        speechLangMode = nextLang === "bn" ? "bn" : "auto";
+        speechLangMode = nextLang;
         const cached = await isLanguageModelCached(nextLang);
         store.setEngine({ modelCached: cached });
         applyUiLanguage(nextLang);

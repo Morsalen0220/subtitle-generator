@@ -53,18 +53,12 @@ export const I18N = {
     emptyDesc:
       'Import a video, audio, or .SRT file and click <strong>Generate</strong>, or try the demo to preview all 100 animated styles.',
     tryDemoBtn: "Run Demo Subtitles",
-    readyTitle: "Ready to generate subtitles",
+    readyTitle: "Select Audio Language",
     readyDesc:
-      "Auto-detects English or Bengali speech automatically, or choose a voice language below.",
+      "Choose the language spoken in your video or audio, then click Generate Subtitles.",
     generateSubBtn: "Generate Subtitles",
-    voiceLangAuto: "Auto Detect",
     voiceLangEn: "English",
-    voiceLangBn: "বাংলা",
-    progDetecting: "Detecting speech language (EN / BN)…",
-    toastDetectedLang: (lang) =>
-      lang === "bn"
-        ? "Bengali speech detected — generating Bangla subtitles…"
-        : "English speech detected — generating English subtitles…",
+    voiceLangBn: "বাংলা (Bengali)",
     dropTitle: "Free AI Subtitle Generator",
     dropSub: "Import video, audio or .SRT • 9:16 Reels • 16:9 • 1:1",
     chooseFileBtn: "Choose File",
@@ -221,18 +215,12 @@ export const I18N = {
     emptyDesc:
       "ফাইল ইমপোর্ট করে <strong>জেনারেট</strong> চাপুন, অথবা ডেমো চালিয়ে ১০০টি অ্যানিমেশন পরীক্ষা করুন।",
     tryDemoBtn: "ডেমো বাংলা সাবটাইটেল চালান",
-    readyTitle: "সাবটাইটেল তৈরি করতে প্রস্তুত",
+    readyTitle: "ভিডিওর ভাষা নির্বাচন করুন",
     readyDesc:
-      "বাংলা বা ইংরেজি ভয়েস অটোমেটিক শনাক্ত হবে, অথবা নিচ থেকে ভাষা বেছে নিন।",
+      "ভিডিও বা অডিওতে যে ভাষায় কথা বলা হয়েছে তা বেছে নিয়ে সাবটাইটেল জেনারেট করুন।",
     generateSubBtn: "সাবটাইটেল জেনারেট করুন",
-    voiceLangAuto: "অটো (Auto)",
     voiceLangEn: "English",
-    voiceLangBn: "বাংলা",
-    progDetecting: "ভয়েসের ভাষা শনাক্ত হচ্ছে (বাংলা / English)…",
-    toastDetectedLang: (lang) =>
-      lang === "bn"
-        ? "বাংলা ভয়েস শনাক্ত হয়েছে — বাংলা সাবটাইটেল তৈরি হচ্ছে…"
-        : "ইংরেজি ভয়েস শনাক্ত হয়েছে — English সাবটাইটেল তৈরি হচ্ছে…",
+    voiceLangBn: "বাংলা (Bengali)",
     dropTitle: "ফ্রি AI সাবটাইটেল জেনারেটর",
     dropSub: "ভিডিও, অডিও বা .SRT ইমপোর্ট • 9:16 • 16:9 • 1:1",
     chooseFileBtn: "ইমপোর্ট করুন",
