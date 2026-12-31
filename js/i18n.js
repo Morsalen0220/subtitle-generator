@@ -59,6 +59,16 @@ export const I18N = {
     generateSubBtn: "Generate Subtitles",
     voiceLangEn: "English",
     voiceLangBn: "বাংলা (Bengali)",
+    langModalTitle: "Select Audio Language",
+    langModalSub: "Which language is spoken in your video?",
+    langChoiceEnTitle: "English",
+    langChoiceEnSub: "English voice / video",
+    langChoiceBnTitle: "বাংলা (Bengali)",
+    langChoiceBnSub: "Bangla voice / video",
+    toastLangPicked: (lang) =>
+      lang === "bn"
+        ? "Bengali selected — click Generate Subtitles!"
+        : "English selected — click Generate Subtitles!",
     dropTitle: "Free AI Subtitle Generator",
     dropSub: "Import video, audio or .SRT • 9:16 Reels • 16:9 • 1:1",
     chooseFileBtn: "Choose File",
@@ -221,6 +231,16 @@ export const I18N = {
     generateSubBtn: "সাবটাইটেল জেনারেট করুন",
     voiceLangEn: "English",
     voiceLangBn: "বাংলা (Bengali)",
+    langModalTitle: "ভিডিওর ভাষা নির্বাচন করুন",
+    langModalSub: "আপনার ভিডিও বা অডিওতে কোন ভাষায় কথা বলা হয়েছে?",
+    langChoiceEnTitle: "English",
+    langChoiceEnSub: "ইংরেজি ভয়েস / ভিডিও",
+    langChoiceBnTitle: "বাংলা (Bengali)",
+    langChoiceBnSub: "বাংলা ভয়েস / ভিডিও",
+    toastLangPicked: (lang) =>
+      lang === "bn"
+        ? "বাংলা সিলেক্ট হয়েছে — এখন সাবটাইটেল জেনারেট করুন চাপুন!"
+        : "English সিলেক্ট হয়েছে — এখন সাবটাইটেল জেনারেট করুন চাপুন!",
     dropTitle: "ফ্রি AI সাবটাইটেল জেনারেটর",
     dropSub: "ভিডিও, অডিও বা .SRT ইমপোর্ট • 9:16 • 16:9 • 1:1",
     chooseFileBtn: "ইমপোর্ট করুন",

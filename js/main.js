@@ -122,6 +122,9 @@ const els = {
   strokeColorInput: $("strokeColorInput"),
   clearCacheBtn: $("clearCacheBtn"),
   mobileSubNavLabel: $("mobileSubNavLabel"),
+  langPickerModal: $("langPickerModal"),
+  closeLangModalBtn: $("closeLangModalBtn"),
+  langModalFileMeta: $("langModalFileMeta"),
   toastContainer: $("toastContainer"),
 };
 
@@ -532,7 +535,15 @@ async function handleVideoFile(file) {
         b.classList.toggle("active", b.dataset.tab === "cues");
       });
     }
-    showToast(getDict(selectedAsrLang).toastFileLoaded(meta.duration), "success");
+    // Show full-screen Audio Language Picker popup (English or Bengali) right after import!
+    if (els.langPickerModal && !store.state.cues.length) {
+      if (els.langModalFileMeta) {
+        els.langModalFileMeta.textContent = `${file.name} · ${(meta.duration || 0).toFixed(1)}s`;
+      }
+      els.langPickerModal.classList.remove("hidden");
+    } else {
+      showToast(getDict(selectedAsrLang).toastFileLoaded(meta.duration), "success");
+    }
   } catch (err) {
     URL.revokeObjectURL(url);
     showToast(err.message, "error", 4000);
@@ -1517,6 +1528,25 @@ function bindEvents() {
     if (e.target === els.exportModal) els.exportModal.classList.add("hidden");
   });
 
+  // Post-import full-screen Audio Language Picker popup (English / Bengali)
+  if (els.langPickerModal) {
+    const closeLangModal = () => els.langPickerModal.classList.add("hidden");
+    if (els.closeLangModalBtn) els.closeLangModalBtn.addEventListener("click", closeLangModal);
+    els.langPickerModal.addEventListener("click", (e) => {
+      if (e.target === els.langPickerModal) closeLangModal();
+    });
+    els.langPickerModal.querySelectorAll("[data-pick-lang]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        speechLangMode = btn.dataset.pickLang === "bn" ? "bn" : "en";
+        closeLangModal();
+        renderCueList();
+        showToast(getDict(selectedAsrLang).toastLangPicked(speechLangMode), "success", 2800);
+        const genBtn = document.getElementById("generateSubInlineBtn");
+        if (genBtn) genBtn.focus();
+      });
+    });
+  }
+
   els.exportFpsToggle.querySelectorAll(".es-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       exportFps = Number(btn.dataset.fps) || 30;
@@ -1580,6 +1610,7 @@ function bindEvents() {
       togglePlayPause();
     } else if (e.key === "Escape") {
       els.exportModal.classList.add("hidden");
+      if (els.langPickerModal) els.langPickerModal.classList.add("hidden");
       document.body.classList.remove("preview-expanded");
     }
   });

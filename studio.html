@@ -631,6 +631,44 @@
     </div>
   </div>
 
+  <!-- Post-Import Full-Screen Language Picker Modal (English or Bengali) -->
+  <div class="modal-backdrop hidden" id="langPickerModal" role="dialog" aria-modal="true" aria-labelledby="langModalTitle">
+    <div class="modal-card lang-modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="langModalTitle" data-i18n="langModalTitle">Select Audio Language</h3>
+          <p class="muted" id="langModalSub" data-i18n="langModalSub">Which language is spoken in your video?</p>
+        </div>
+        <button type="button" class="btn-icon-sm" id="closeLangModalBtn" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="lang-modal-body">
+        <div class="lang-modal-file">
+          <span class="ready-file-meta mono" id="langModalFileMeta">media.mp4</span>
+        </div>
+        <div class="lang-choice-grid">
+          <button type="button" class="lang-choice-card" data-pick-lang="en">
+            <span class="lcc-code">EN</span>
+            <strong data-i18n="langChoiceEnTitle">English</strong>
+            <span class="lcc-sub" data-i18n="langChoiceEnSub">English voice / video</span>
+            <span class="lcc-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </button>
+          <button type="button" class="lang-choice-card" data-pick-lang="bn">
+            <span class="lcc-code bn">BN</span>
+            <strong data-i18n="langChoiceBnTitle">Bengali (Bangla)</strong>
+            <span class="lcc-sub" data-i18n="langChoiceBnSub">Bangla voice / video</span>
+            <span class="lcc-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
@@ -641,6 +679,6 @@
     </div>
   </noscript>
 
-  <script type="module" src="./js/main.js?v=20270101c"></script>
+  <script type="module" src="./js/main.js?v=20270101d"></script>
 </body>
 </html>

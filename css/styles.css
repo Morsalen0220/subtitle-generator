@@ -1230,6 +1230,105 @@ input[type="range"]:not(.timeline-scrubber)::-webkit-slider-thumb:hover {
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.8);
   animation: modalIn 0.18s ease-out;
 }
+
+/* ---- Full-Screen Language Picker Popup ---- */
+#langPickerModal {
+  z-index: 120;
+  background: rgba(5, 5, 8, 0.84);
+  backdrop-filter: blur(12px);
+}
+
+.lang-modal-card {
+  max-width: 460px;
+}
+
+.lang-modal-body {
+  padding: 18px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lang-modal-file {
+  display: flex;
+  justify-content: center;
+}
+
+.lang-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.lang-choice-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 20px 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.2s ease;
+}
+.lang-choice-card:hover {
+  border-color: var(--primary);
+  background: linear-gradient(160deg, rgba(255, 90, 54, 0.16), var(--surface-2));
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(255, 90, 54, 0.2);
+}
+.lang-choice-card:active {
+  transform: scale(0.98);
+}
+
+.lcc-code {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  border: 1px solid rgba(255, 90, 54, 0.4);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font: 800 15px var(--font-ui);
+  letter-spacing: 0.04em;
+}
+.lcc-code.bn {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.42);
+  color: #34d399;
+}
+
+.lang-choice-card strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lcc-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.lcc-arrow {
+  margin-top: 4px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+.lang-choice-card:hover .lcc-arrow {
+  background: var(--primary);
+  color: #fff;
+  transform: translateX(3px);
+}
 @keyframes modalIn {
   from { opacity: 0; transform: scale(0.96) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
