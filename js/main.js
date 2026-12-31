@@ -311,7 +311,7 @@ async function ensureEngineBooted() {
         isLanguageModelCached(selectedAsrLang),
       ]);
 
-      asrWorker = new Worker("./js/asr-worker.js");
+      asrWorker = new Worker("./js/asr-worker.js?v=20270101b");
       asrWorker.onmessage = onWorkerMessage;
       asrWorker.onerror = (err) => {
         setEnginePill("error", "Worker error: " + err.message);
@@ -543,14 +543,28 @@ async function handleVideoFile(file) {
   }
 }
 
-function runLanguageProbe(probePcm, lang = "en") {
+function runLanguageProbe(probePcm, lang = "en", timeoutMs = 18000) {
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      clearTimeout(timer);
+      asrWorker.removeEventListener("message", handler);
+    };
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(new Error("Language probe timed out"));
+    }, timeoutMs);
     const handler = (ev) => {
+      if (settled) return;
       if (ev.data.type === "probe-done") {
-        asrWorker.removeEventListener("message", handler);
+        settled = true;
+        cleanup();
         resolve(ev.data.words || []);
       } else if (ev.data.type === "error") {
-        asrWorker.removeEventListener("message", handler);
+        settled = true;
+        cleanup();
         reject(new Error(ev.data.message));
       }
     };
@@ -585,12 +599,17 @@ async function runTranscription() {
       showProgress(d.progDetecting, 0.22);
       const probeSlice = extractSpeechProbeSlice(pcm, 14);
       const isFullClipProbed = pcm.length <= 16000 * 14;
-      const probeWords = await runLanguageProbe(probeSlice, "en");
-      const verdict = detectSpokenLanguageFromEnProbe(probeWords, selectedAsrLang);
-      targetLang = verdict.lang;
-      showToast(d.toastDetectedLang(targetLang), "info", 2400);
-      if (targetLang === "en" && isFullClipProbed && probeWords.length > 0) {
-        precomputedEnWords = probeWords;
+      try {
+        const probeWords = await runLanguageProbe(probeSlice, "en");
+        const verdict = detectSpokenLanguageFromEnProbe(probeWords, selectedAsrLang);
+        targetLang = verdict.lang;
+        showToast(d.toastDetectedLang(targetLang), "info", 2400);
+        if (targetLang === "en" && isFullClipProbed && probeWords.length > 0) {
+          precomputedEnWords = probeWords;
+        }
+      } catch (probeErr) {
+        console.warn("Auto language probe fallback:", probeErr);
+        targetLang = selectedAsrLang || "en";
       }
     }
 

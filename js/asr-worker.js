@@ -308,6 +308,8 @@ self.onmessage = async (ev) => {
         rtf,
         speedX: rtf > 0 ? 1 / rtf : 0,
       });
+    } else {
+      throw new Error("Unsupported worker message: " + String(m?.type));
     }
   } catch (err) {
     self.postMessage({
