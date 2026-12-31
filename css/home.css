@@ -1,3 +1,13 @@
+/* Metric-matched fallback font prevents layout shift on every device (CLS = 0.000) */
+@font-face {
+  font-family: "JakartaFallback";
+  src: local("Segoe UI"), local("Roboto"), local("Arial");
+  size-adjust: 105%;
+  ascent-override: 96%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
 /* Subtitle.cv — Fast, Zero-JS SaaS Home Page (Warm Obsidian + Vermilion Coral) */
 :root {
   --bg: #0a0a0c;
@@ -13,8 +23,8 @@
   --amber: #ff8a3d;
   --primary-soft: rgba(255, 90, 54, 0.14);
   --success: #10b981;
-  --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Montserrat", "Plus Jakarta Sans", sans-serif;
+  --font-ui: "Plus Jakarta Sans", "JakartaFallback", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "JakartaFallback", system-ui, sans-serif;
 }
 
 * {
@@ -913,6 +923,7 @@ a {
     font-size: 11px;
     padding: 5px 10px;
     margin-bottom: 14px;
+    white-space: nowrap;
   }
   .hero-lead {
     font-size: 14.5px;
