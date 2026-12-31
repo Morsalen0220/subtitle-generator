@@ -17,6 +17,7 @@ export const DEFAULT_STYLE = {
   strokeWidth: 11,
   shadowBlur: 18,
   boxPadding: 20,
+  wordSpacing: 1,
   positionY: 0.76,
   maxWordsPerLine: 3,
   captionLines: 1,

@@ -7,7 +7,7 @@
  *   - 24 categorized presets with visual Bengali thumbnails
  *   - CapCut-style Mobile Bottom Navigation + Desktop Export Modal + Toasts
  */
-import { store } from "./state.js";
+import { store } from "./state.js?v=20270101f";
 import {
   ASR_MODELS,
   loadOptimalWasm,
@@ -28,8 +28,8 @@ import {
   getPresetName,
   getAnimationLabel,
 } from "./presets.js";
-import { t as getDict } from "./i18n.js";
-import { renderFrame } from "./canvas-renderer.js";
+import { t as getDict } from "./i18n.js?v=20270101f";
+import { renderFrame } from "./canvas-renderer.js?v=20270101f";
 import {
   cuesToSRT,
   cuesToVTT,
@@ -42,7 +42,7 @@ import {
   exportWebMFallback,
   exportTransparentWebM,
   triggerBlobDownload,
-} from "./video-exporter.js";
+} from "./video-exporter.js?v=20270101f";
 
 const $ = (id) => document.getElementById(id);
 
@@ -116,6 +116,8 @@ const els = {
   shadowBlurVal: $("shadowBlurVal"),
   boxPaddingSlider: $("boxPaddingSlider"),
   boxPaddingVal: $("boxPaddingVal"),
+  wordSpacingSlider: $("wordSpacingSlider"),
+  wordSpacingVal: $("wordSpacingVal"),
   textColorInput: $("textColorInput"),
   activeWordColorInput: $("activeWordColorInput"),
   activeBgColorInput: $("activeBgColorInput"),
@@ -1161,6 +1163,13 @@ function initInspector() {
     els.boxPaddingVal.textContent = `${v}px`;
     store.updateStyle({ boxPadding: v });
   });
+  if (els.wordSpacingSlider) {
+    els.wordSpacingSlider.addEventListener("input", () => {
+      const pct = Number(els.wordSpacingSlider.value);
+      els.wordSpacingVal.textContent = `${pct}%`;
+      store.updateStyle({ wordSpacing: pct / 100 });
+    });
+  }
   els.textColorInput.addEventListener("input", () =>
     store.updateStyle({ textColor: els.textColorInput.value })
   );
@@ -1205,6 +1214,11 @@ function syncInspectorFromState() {
   els.shadowBlurVal.textContent = `${s.shadowBlur}px`;
   els.boxPaddingSlider.value = String(s.boxPadding ?? 20);
   els.boxPaddingVal.textContent = `${s.boxPadding ?? 20}px`;
+  if (els.wordSpacingSlider) {
+    const wsPct = Math.round((s.wordSpacing ?? 1) * 100);
+    els.wordSpacingSlider.value = String(wsPct);
+    els.wordSpacingVal.textContent = `${wsPct}%`;
+  }
   els.textColorInput.value = s.textColor;
   els.activeWordColorInput.value = s.activeWordColor;
   els.activeBgColorInput.value = s.activeBgColor;

@@ -447,14 +447,16 @@ function drawAnimatedSubtitle(ctx, W, H, cue, t, style, isExport) {
     anim === "brush-stroke" ||
     anim === "sticker-cutout";
   const baseSpace = ctx.measureText(" ").width;
-  const spaceW =
+  const defaultSpaceW =
     anim === "pill-outline-glide"
-      ? Math.max(fontSize * 0.88, baseSpace * 3.6)
+      ? Math.max(fontSize * 0.44, baseSpace * 1.9)
       : anim === "ribbon-wipe" || anim === "brush-stroke"
-      ? Math.max(fontSize * 0.72, baseSpace * 3.0)
+      ? Math.max(fontSize * 0.38, baseSpace * 1.65)
       : hasPillOrBox
-      ? Math.max(fontSize * 0.62, baseSpace * 2.6)
-      : Math.max(fontSize * 0.36, baseSpace * 1.75);
+      ? Math.max(fontSize * 0.32, baseSpace * 1.45)
+      : Math.max(fontSize * 0.24, baseSpace * 1.15);
+  const spaceMult = Math.max(0.4, Math.min(2.5, Number(style.wordSpacing ?? 1) || 1));
+  const spaceW = defaultSpaceW * spaceMult;
   const centerY = H * (style.positionY ?? 0.78);
 
   const { lines, positioned, totalBlockH, startY } = getCachedLayout(

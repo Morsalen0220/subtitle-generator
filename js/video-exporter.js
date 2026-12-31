@@ -4,7 +4,7 @@
  *   1. Primary (Pro Mode): WebCodecs API (VideoEncoder H.264 + AudioEncoder AAC) + mp4-muxer -> .MP4
  *   2. Fallback (Universal): canvas.captureStream() + AudioContext + MediaRecorder -> .WebM
  */
-import { renderFrame } from "./canvas-renderer.js";
+import { renderFrame } from "./canvas-renderer.js?v=20270101f";
 
 let mp4MuxerMod = null;
 
