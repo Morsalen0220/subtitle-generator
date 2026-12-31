@@ -35,7 +35,7 @@ export const I18N = {
     exportingMp4: (fps, q) => `Rendering Full HD MP4 (${fps} FPS • ${q})…`,
     exportingWebm: (fps) => `Rendering WebM Video (${fps} FPS)…`,
     importBtn: "Import",
-    transcribeBtn: "Caption",
+    transcribeBtn: "Generate",
     exportBtn: "Export",
     cancelBtn: "Cancel",
     subtitlesTitle: "Subtitles",
@@ -51,8 +51,20 @@ export const I18N = {
     applyRulesBtn: "Apply to All Subtitles",
     emptyTitle: "No subtitles yet",
     emptyDesc:
-      'Import a video, audio, or .SRT file and click <strong>Auto Caption</strong>, or try the demo to preview all 100 animated styles.',
+      'Import a video, audio, or .SRT file and click <strong>Generate</strong>, or try the demo to preview all 100 animated styles.',
     tryDemoBtn: "Run Demo Subtitles",
+    readyTitle: "Ready to generate subtitles",
+    readyDesc:
+      "Auto-detects English or Bengali speech automatically, or choose a voice language below.",
+    generateSubBtn: "Generate Subtitles",
+    voiceLangAuto: "Auto Detect",
+    voiceLangEn: "English",
+    voiceLangBn: "বাংলা",
+    progDetecting: "Detecting speech language (EN / BN)…",
+    toastDetectedLang: (lang) =>
+      lang === "bn"
+        ? "Bengali speech detected — generating Bangla subtitles…"
+        : "English speech detected — generating English subtitles…",
     dropTitle: "Free AI Subtitle Generator",
     dropSub: "Import video, audio or .SRT • 9:16 Reels • 16:9 • 1:1",
     chooseFileBtn: "Choose File",
@@ -76,6 +88,7 @@ export const I18N = {
     clearCacheBtn: "Clear Cached AI Models",
     mobileExportHeading: "Export Center (Video / Overlay / SRT)",
     navPresets: "Presets",
+    navGenerateSub: "Generate Sub",
     navSubtitles: "Subtitles",
     navStyle: "Style",
     navExport: "Export",
@@ -190,7 +203,7 @@ export const I18N = {
     exportingMp4: (fps, q) => `Full HD MP4 (${fps} FPS • ${q}) তৈরি হচ্ছে…`,
     exportingWebm: (fps) => `WebM ভিডিও (${fps} FPS) তৈরি হচ্ছে…`,
     importBtn: "ইমপোর্ট",
-    transcribeBtn: "সাবটাইটেল",
+    transcribeBtn: "জেনারেট",
     exportBtn: "এক্সপোর্ট",
     cancelBtn: "বাতিল",
     subtitlesTitle: "সাবটাইটেল",
@@ -206,8 +219,20 @@ export const I18N = {
     applyRulesBtn: "সব সাবটাইটেলে প্রয়োগ করুন",
     emptyTitle: "এখনো কোনো সাবটাইটেল নেই",
     emptyDesc:
-      "ফাইল ইমপোর্ট করে <strong>সাবটাইটেল</strong> চাপুন, অথবা ডেমো চালিয়ে ১০০টি অ্যানিমেশন পরীক্ষা করুন।",
+      "ফাইল ইমপোর্ট করে <strong>জেনারেট</strong> চাপুন, অথবা ডেমো চালিয়ে ১০০টি অ্যানিমেশন পরীক্ষা করুন।",
     tryDemoBtn: "ডেমো বাংলা সাবটাইটেল চালান",
+    readyTitle: "সাবটাইটেল তৈরি করতে প্রস্তুত",
+    readyDesc:
+      "বাংলা বা ইংরেজি ভয়েস অটোমেটিক শনাক্ত হবে, অথবা নিচ থেকে ভাষা বেছে নিন।",
+    generateSubBtn: "সাবটাইটেল জেনারেট করুন",
+    voiceLangAuto: "অটো (Auto)",
+    voiceLangEn: "English",
+    voiceLangBn: "বাংলা",
+    progDetecting: "ভয়েসের ভাষা শনাক্ত হচ্ছে (বাংলা / English)…",
+    toastDetectedLang: (lang) =>
+      lang === "bn"
+        ? "বাংলা ভয়েস শনাক্ত হয়েছে — বাংলা সাবটাইটেল তৈরি হচ্ছে…"
+        : "ইংরেজি ভয়েস শনাক্ত হয়েছে — English সাবটাইটেল তৈরি হচ্ছে…",
     dropTitle: "ফ্রি AI সাবটাইটেল জেনারেটর",
     dropSub: "ভিডিও, অডিও বা .SRT ইমপোর্ট • 9:16 • 16:9 • 1:1",
     chooseFileBtn: "ইমপোর্ট করুন",
@@ -231,6 +256,7 @@ export const I18N = {
     clearCacheBtn: "ব্রাউজার মডেল ক্যাশ মুছুন",
     mobileExportHeading: "এক্সপোর্ট সেন্টার (ভিডিও / ওভারলে / SRT)",
     navPresets: "প্রিসেট",
+    navGenerateSub: "জেনারেট",
     navSubtitles: "সাবটাইটেল",
     navStyle: "স্টাইল",
     navExport: "এক্সপোর্ট",

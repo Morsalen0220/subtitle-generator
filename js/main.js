@@ -29,6 +29,10 @@ import {
   getAnimationLabel,
 } from "./presets.js";
 import { t as getDict } from "./i18n.js";
+import {
+  extractSpeechProbeSlice,
+  detectSpokenLanguageFromEnProbe,
+} from "./lang-detect.js";
 import { renderFrame } from "./canvas-renderer.js";
 import {
   cuesToSRT,
@@ -121,6 +125,7 @@ const els = {
   activeBgColorInput: $("activeBgColorInput"),
   strokeColorInput: $("strokeColorInput"),
   clearCacheBtn: $("clearCacheBtn"),
+  mobileSubNavLabel: $("mobileSubNavLabel"),
   toastContainer: $("toastContainer"),
 };
 
@@ -135,7 +140,9 @@ let lastTimecodeStr = "";
 let exportAbortController = null;
 let hasWebCodecs = false;
 let activeCategory = "all";
-let selectedAsrLang = "en"; // Default: "en" (Global English); switches to "bn" (Bengali) only when user clicks BN
+let selectedAsrLang = "en";   // UI language: "en" (default) | "bn"
+let speechLangMode = "auto";  // Speech detection: "auto" (auto-detects EN vs BN!) | "en" | "bn"
+let activeTranscribeLang = "en";
 let loadedAsrLang = null;
 let exportFps = 30;       // Best universal default: 30 FPS (fast, smooth, wide compatibility)
 let exportQuality = "high"; // Best universal default: High Full HD (12 Mbps video + 192 kbps AAC)
@@ -421,7 +428,7 @@ function onWorkerMessage(ev) {
       });
       store.setCues(cues);
     }
-    showProgress(d.progTranscribing(modelLabelFor(selectedAsrLang)), m.done);
+    showProgress(d.progTranscribing(modelLabelFor(activeTranscribeLang)), m.done);
   } else if (m.type === "done") {
     const s = store.state.style;
     const cues = groupWordsIntoCues(m.words, {
@@ -520,12 +527,36 @@ async function handleVideoFile(file) {
     els.timelineScrubber.value = "0";
     syncSmoothClock();
     updateActionButtons();
+    renderCueList();
     renderTimelineCues();
+    // On mobile, jump straight to the Generate Subtitles tab when media is imported with no cues yet
+    if (window.innerWidth < 1024 && !store.state.cues.length) {
+      document.body.dataset.mobileTab = "cues";
+      document.querySelectorAll(".nav-tab").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === "cues");
+      });
+    }
     showToast(getDict(selectedAsrLang).toastFileLoaded(meta.duration), "success");
   } catch (err) {
     URL.revokeObjectURL(url);
     showToast(err.message, "error", 4000);
   }
+}
+
+function runLanguageProbe(probePcm, lang = "en") {
+  return new Promise((resolve, reject) => {
+    const handler = (ev) => {
+      if (ev.data.type === "probe-done") {
+        asrWorker.removeEventListener("message", handler);
+        resolve(ev.data.words || []);
+      } else if (ev.data.type === "error") {
+        asrWorker.removeEventListener("message", handler);
+        reject(new Error(ev.data.message));
+      }
+    };
+    asrWorker.addEventListener("message", handler);
+    asrWorker.postMessage({ type: "probe", pcm: probePcm, lang }, [probePcm.buffer]);
+  });
 }
 
 async function runTranscription() {
@@ -538,17 +569,54 @@ async function runTranscription() {
   const d = getDict(selectedAsrLang);
 
   try {
-    const lang = selectedAsrLang || "en";
-    await ensureEngineBooted();
-    await ensureLanguageModelLoaded(lang);
-    showProgress(d.progAudio, 0.1);
+    showProgress(d.progAudio, 0.06);
     const { pcm } = await extractPcm16k(file, {
       normalize: true,
-      onStatus: (msg) => showProgress(msg, 0.15),
+      onStatus: (msg) => showProgress(msg, 0.1),
     });
 
-    showProgress(d.progTranscribing(modelLabelFor(lang)), 0.2);
-    asrWorker.postMessage({ type: "transcribe", pcm, lang }, [pcm.buffer]);
+    await ensureEngineBooted();
+
+    let targetLang = speechLangMode === "bn" ? "bn" : speechLangMode === "en" ? "en" : "auto";
+    let precomputedEnWords = null;
+
+    if (targetLang === "auto") {
+      await ensureLanguageModelLoaded("en");
+      showProgress(d.progDetecting, 0.22);
+      const probeSlice = extractSpeechProbeSlice(pcm, 14);
+      const isFullClipProbed = pcm.length <= 16000 * 14;
+      const probeWords = await runLanguageProbe(probeSlice, "en");
+      const verdict = detectSpokenLanguageFromEnProbe(probeWords, selectedAsrLang);
+      targetLang = verdict.lang;
+      showToast(d.toastDetectedLang(targetLang), "info", 2400);
+      if (targetLang === "en" && isFullClipProbed && probeWords.length > 0) {
+        precomputedEnWords = probeWords;
+      }
+    }
+
+    activeTranscribeLang = targetLang;
+
+    // Fast-path: short English clip was already completely transcribed during the probe!
+    if (precomputedEnWords) {
+      const s = store.state.style;
+      const cues = groupWordsIntoCues(precomputedEnWords, {
+        lines: s.captionLines || 1,
+        maxWordsPerLine: s.maxWordsPerLine || 3,
+        maxCharsPerLine: s.maxCharsPerLine || 28,
+        minDurationSec: s.minDurationSec ?? 0.8,
+      });
+      store.setCues(cues, { recordHistory: true });
+      store.setUI({ transcribing: false });
+      hideProgress();
+      setEnginePill("ready", d.engineDone(cues.length, 0));
+      showToast(d.toastTranscribed(cues.length), "success");
+      updateActionButtons();
+      return;
+    }
+
+    await ensureLanguageModelLoaded(targetLang);
+    showProgress(d.progTranscribing(modelLabelFor(targetLang)), 0.25);
+    asrWorker.postMessage({ type: "transcribe", pcm, lang: targetLang }, [pcm.buffer]);
   } catch (err) {
     store.setUI({ transcribing: false });
     hideProgress();
@@ -780,8 +848,56 @@ function renderCueList() {
   const d = getDict(selectedAsrLang);
   els.cueCountBadge.textContent = String(cues.length);
   els.timelineScrubber.max = String(getEffectiveDuration());
+  if (els.mobileSubNavLabel) {
+    els.mobileSubNavLabel.textContent = cues.length > 0 ? d.navSubtitles : d.navGenerateSub;
+  }
 
   if (!cues.length) {
+    if (store.state.video.file) {
+      const dur = (store.state.video.duration || 0).toFixed(1);
+      const safeName = String(store.state.video.name || "Media").replace(
+        /[&<>"']/g,
+        (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])
+      );
+      els.cueList.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          </div>
+          <p class="empty-title">${d.readyTitle}</p>
+          <span class="ready-file-meta mono" title="${safeName}">${safeName} · ${dur}s</span>
+          <p class="muted">${d.readyDesc}</p>
+          <div class="voice-lang-switch" id="voiceLangSwitch" role="group" aria-label="Voice language">
+            <button type="button" class="vl-btn ${speechLangMode === "auto" ? "active" : ""}" data-vlang="auto">${d.voiceLangAuto}</button>
+            <button type="button" class="vl-btn ${speechLangMode === "en" ? "active" : ""}" data-vlang="en">${d.voiceLangEn}</button>
+            <button type="button" class="vl-btn ${speechLangMode === "bn" ? "active" : ""}" data-vlang="bn">${d.voiceLangBn}</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="generateSubInlineBtn">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            <span>${d.generateSubBtn}</span>
+          </button>
+        </div>`;
+
+      const genBtn = document.getElementById("generateSubInlineBtn");
+      if (genBtn) {
+        genBtn.disabled = store.state.ui.transcribing;
+        genBtn.addEventListener("click", runTranscription);
+      }
+      const vSwitch = document.getElementById("voiceLangSwitch");
+      if (vSwitch) {
+        vSwitch.querySelectorAll(".vl-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            speechLangMode = b.dataset.vlang || "auto";
+            vSwitch.querySelectorAll(".vl-btn").forEach((x) => {
+              x.classList.toggle("active", x === b);
+            });
+          });
+        });
+      }
+      renderTimelineCues();
+      return;
+    }
+
     els.cueList.innerHTML = `
       <div class="empty-state">
         <div class="empty-icon">
@@ -1164,6 +1280,8 @@ function updateActionButtons() {
   const busy = store.state.ui.transcribing || store.state.ui.exporting;
 
   els.transcribeBtn.disabled = !hasVideo || busy;
+  const genInline = document.getElementById("generateSubInlineBtn");
+  if (genInline) genInline.disabled = !hasVideo || busy;
   els.openExportModalBtn.disabled = (!hasVideo && !hasCues) || busy;
   els.undoBtn.disabled = !store.canUndo() || busy;
   els.redoBtn.disabled = !store.canRedo() || busy;
@@ -1323,6 +1441,8 @@ function bindEvents() {
     els.asrLangToggle.querySelectorAll(".lang-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const nextLang = btn.dataset.lang === "bn" ? "bn" : "en";
+        // Switching UI to BN sets direct Bengali speech mode; switching to EN keeps smart Auto-Detect!
+        speechLangMode = nextLang === "bn" ? "bn" : "auto";
         const cached = await isLanguageModelCached(nextLang);
         store.setEngine({ modelCached: cached });
         applyUiLanguage(nextLang);

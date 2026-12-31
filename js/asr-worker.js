@@ -215,6 +215,43 @@ self.onmessage = async (ev) => {
       const lang = m.lang || "bn";
       loadAsrModel(lang, m.buf);
       self.postMessage({ type: "model-loaded", lang, ms: Math.round(performance.now() - t0) });
+    } else if (m.type === "probe") {
+      const lang = m.lang || "en";
+      if (!modelPtr || loadedLang !== lang) {
+        throw new Error(`${lang === "en" ? "English" : "Bengali"} model not loaded yet.`);
+      }
+      const pcm = m.pcm;
+      const langBuf = putCStr(lang);
+      const err = x.tinyasr_alloc(512);
+      mem()[err] = 0;
+      const fileHandle = x.tinyasr_file_new(modelPtr, langBuf[0], BEAM, err, 512);
+      const errMsg = readCStr(err);
+      freeBuf(langBuf);
+      x.tinyasr_dealloc(err, 512);
+
+      if (!fileHandle) {
+        throw new Error(errMsg || "Could not start language detection probe.");
+      }
+
+      const probeWords = [];
+      const drainProbe = () => {
+        for (let r; (r = x.tinyasr_file_next(fileHandle)); ) {
+          const chunkWords = JSON.parse(readCStr(r));
+          probeWords.push(...chunkWords);
+        }
+      };
+
+      const CHUNK = 80000;
+      for (let off = 0; off < pcm.length; off += CHUNK) {
+        const slice = pcm.subarray(off, Math.min(off + CHUNK, pcm.length));
+        withPcm(slice, (p) => x.tinyasr_file_push(fileHandle, p, slice.length));
+        drainProbe();
+      }
+      x.tinyasr_file_finish(fileHandle);
+      drainProbe();
+      x.tinyasr_file_free(fileHandle);
+
+      self.postMessage({ type: "probe-done", lang, words: probeWords });
     } else if (m.type === "transcribe") {
       const lang = m.lang || "bn";
       if (!modelPtr || loadedLang !== lang) {
