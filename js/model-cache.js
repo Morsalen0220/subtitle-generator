@@ -138,16 +138,97 @@ export async function loadVadModel(onProgress = null) {
 }
 
 export const ASR_MODELS = {
-  en: { file: "en-ru-uk.tzf.gz", bytes: 33_400_935, label: "English", labelEn: "English", labelBn: "English" },
-  bn: { file: "bn.tzf.gz", bytes: 35_834_382, label: "Bengali", labelEn: "Bengali", labelBn: "বাংলা" },
+  en: {
+    file: "en-ru-uk.tzf.gz",
+    parts: ["en-ru-uk.tzf.gz.part0", "en-ru-uk.tzf.gz.part1"],
+    bytes: 33_400_935,
+    label: "English",
+    labelEn: "English",
+    labelBn: "English",
+  },
+  bn: {
+    file: "bn.tzf.gz",
+    parts: ["bn.tzf.gz.part0", "bn.tzf.gz.part1"],
+    bytes: 35_834_382,
+    label: "Bengali",
+    labelEn: "Bengali",
+    labelBn: "বাংলা",
+  },
 };
+
+/**
+ * Stream-download a multi-part binary asset (<25 MiB per chunk for Cloudflare Pages),
+ * reassemble it into a single exact buffer, and persist in Cache API under one key.
+ */
+async function fetchCachedChunkedBinary(cacheKey, partUrls, { expectedBytes = 0, onProgress = null } = {}) {
+  const cache = await openCacheSafe();
+  if (cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached && cached.ok) {
+      const buf = await cached.arrayBuffer();
+      if (onProgress) onProgress(buf.byteLength, buf.byteLength, true);
+      return { buffer: buf, fromCache: true };
+    }
+  }
+
+  const chunks = [];
+  let received = 0;
+  if (onProgress) onProgress(0, expectedBytes, false);
+
+  for (const url of partUrls) {
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`Failed to fetch ${url}: ${res.status} ${res.statusText}`);
+    }
+    if (res.body && onProgress) {
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        received += value.byteLength;
+        onProgress(received, Math.max(expectedBytes, received), false);
+      }
+    } else {
+      const ab = await res.arrayBuffer();
+      chunks.push(new Uint8Array(ab));
+      received += ab.byteLength;
+      if (onProgress) onProgress(received, Math.max(expectedBytes, received), false);
+    }
+  }
+
+  const merged = new Uint8Array(received);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  const buffer = merged.buffer;
+
+  if (cache) {
+    try {
+      await cache.put(
+        cacheKey,
+        new Response(buffer.slice(0), {
+          headers: { "Content-Type": "application/octet-stream" },
+        })
+      );
+    } catch (err) {
+      console.warn("Cache storage write skipped:", err);
+    }
+  }
+
+  return { buffer, fromCache: false };
+}
 
 /**
  * Load and decompress a TinyASR language model ("en" or "bn") on demand with Cache API persistence.
  */
 export async function loadLanguageModel(lang = "en", onProgress = null) {
   const info = ASR_MODELS[lang] || ASR_MODELS.en;
-  const { buffer, fromCache } = await fetchCachedBinary(MODEL_BASE + info.file, {
+  const cacheKey = MODEL_BASE + info.file;
+  const partUrls = info.parts.map((p) => MODEL_BASE + p);
+  const { buffer, fromCache } = await fetchCachedChunkedBinary(cacheKey, partUrls, {
     expectedBytes: info.bytes,
     onProgress,
   });

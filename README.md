@@ -21,4 +21,4 @@ Then open `http://127.0.0.1:8765/`.
 
 ## Deployment
 
-Ready for zero-config static deployment on **Vercel** (`vercel.json`), **Netlify** (`_headers`), or **GitHub Pages** (`sw.js` COOP/COEP fallback).
+Every file in the repository is under 18 MiB (models are transparently chunked and reassembled in-browser), enabling zero-config unlimited-bandwidth static deployment on **Cloudflare Pages** (`_headers`), **Vercel** (`vercel.json`), **Netlify** (`_headers`), or **GitHub Pages** (`sw.js`).
